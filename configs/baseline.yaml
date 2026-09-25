@@ -1,0 +1,44 @@
+# Baseline config for TinyVLM (RLS Entrance Challenge).
+# Loaded via src/config.py:load_config(). Keys must match VLMConfig /
+# TrainConfig field names exactly -- a typo here fails at load time
+# (dataclass rejects unknown kwargs), not silently deep in training.
+
+model:
+  image_size: 64
+  in_channels: 3
+  encoder_channels: [32, 64, 128, 128]   # stem + 3 stride-2 stages -> H'=W'=8
+
+  d_model: 256
+  n_heads: 8
+  n_layers: 4
+  d_ff: 512            # 2x d_model -- keeps 4 layers under the 1-3M param budget
+  dropout: 0.0
+  rope_base: 10000.0
+
+  vocab_size: 27        # 26 letters + <eos>
+  eos_id: 26
+
+train:
+  data_root: "data"   # ASSUMPTION -- see src/data.py docstring,
+                                   # not yet verified against the real
+                                   # generate_data.py output layout
+  batch_size: 64
+  num_workers: 4
+
+  lr: 0.0003
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  grad_clip_norm: 1.0
+  grad_accum_steps: 1
+
+  total_steps: 20000
+  eval_every: 500
+  checkpoint_every: 1000
+  checkpoint_dir: "checkpoints/baseline"
+
+  mixed_precision: "bf16"
+  use_compile: false
+  seed: 0
+
+  wandb_project: "tiny-vlm"
+  wandb_enabled: true

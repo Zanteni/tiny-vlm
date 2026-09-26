@@ -18,8 +18,9 @@ from accelerate import Accelerator
 from torch.utils.data import DataLoader
 
 from .config import load_config, save_config
-from src.model.builders import build_model
+from .model.builders import build_model
 from .data import ShapeScenesDataset, collate_fn, IGNORE_INDEX
+from .tokenizer import decode
 
 
 def set_seed(seed):
@@ -77,14 +78,47 @@ def validate(model, loader, accelerator):
     return total_loss / max(n_batches, 1)
 
 
-def save_checkpoint(path, model, optimizer, step, model_cfg, train_cfg):
+def save_checkpoint(path, model, optimizer, step, best_val_loss, model_cfg, train_cfg):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     torch.save({
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
         "step": step,
+        "best_val_loss": best_val_loss,
     }, path)
     save_config(model_cfg, train_cfg, path.replace(".pt", ".yaml"))
+
+
+@torch.no_grad()
+def log_samples(model, val_loader, accelerator, wandb_enabled, step, n_samples):
+    """
+    Qualitative check: run the model's OWN generate() (uncached greedy,
+    same code path as real inference) on a few val images and compare
+    against ground truth. Loss can go down while output stays garbage
+    (e.g. if the loss masking has a subtle bug) -- this is the check
+    that would actually catch that.
+    """
+    model.eval()
+    images, _, targets = next(iter(val_loader))
+    images, targets = images[:n_samples], targets[:n_samples]
+
+    gen_ids = accelerator.unwrap_model(model).generate(images, max_len=45)
+
+    rows = []
+    for i in range(images.shape[0]):
+        pred_word = decode(gen_ids[i].tolist())
+        true_ids = [t.item() for t in targets[i] if t.item() != IGNORE_INDEX]
+        true_word = decode(true_ids)
+        rows.append((true_word, pred_word))
+
+    if accelerator.is_main_process:
+        if wandb_enabled:
+            table = wandb.Table(columns=["target", "prediction"], data=rows)
+            wandb.log({"samples": table, "step": step})
+        else:
+            print(f"[step {step}] samples: {rows}")
+
+    model.train()
 
 
 def train(config_path: str):
@@ -103,6 +137,15 @@ def train(config_path: str):
     train_loader = build_loader(model_cfg, train_cfg, "train", shuffle=True)
     val_loader = build_loader(model_cfg, train_cfg, "val", shuffle=False)
 
+    start_step = 0
+    best_val_loss = float("inf")
+    if train_cfg.resume_from:
+        ckpt = torch.load(train_cfg.resume_from, map_location="cpu")
+        model.load_state_dict(ckpt["model"])
+        optimizer.load_state_dict(ckpt["optimizer"])
+        start_step = ckpt["step"]
+        best_val_loss = ckpt.get("best_val_loss", float("inf"))
+
     model, optimizer, train_loader, val_loader = accelerator.prepare(
         model, optimizer, train_loader, val_loader
     )
@@ -118,9 +161,8 @@ def train(config_path: str):
             "model": model_cfg.__dict__, "train": train_cfg.__dict__,
         })
 
-    step = 0
+    step = start_step
     train_iter = iter(train_loader)
-    best_val_loss = float("inf")
 
     while step < train_cfg.total_steps:
         try:
@@ -150,13 +192,17 @@ def train(config_path: str):
                     best_val_loss = val_loss
                     save_checkpoint(
                         f"{train_cfg.checkpoint_dir}/best.pt",
-                        raw_model, optimizer, step, model_cfg, train_cfg,
+                        raw_model, optimizer, step, best_val_loss, model_cfg, train_cfg,
                     )
+
+        if step > 0 and step % train_cfg.sample_every == 0:
+            log_samples(model, val_loader, accelerator, train_cfg.wandb_enabled,
+                        step, train_cfg.n_samples)
 
         if accelerator.is_main_process and step > 0 and step % train_cfg.checkpoint_every == 0:
             save_checkpoint(
                 f"{train_cfg.checkpoint_dir}/step_{step}.pt",
-                raw_model, optimizer, step, model_cfg, train_cfg,
+                raw_model, optimizer, step, best_val_loss, model_cfg, train_cfg,
             )
 
         step += 1
@@ -164,7 +210,7 @@ def train(config_path: str):
     if accelerator.is_main_process:
         save_checkpoint(
             f"{train_cfg.checkpoint_dir}/final.pt",
-            raw_model, optimizer, step, model_cfg, train_cfg,
+            raw_model, optimizer, step, best_val_loss, model_cfg, train_cfg,
         )
 
 

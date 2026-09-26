@@ -9,7 +9,7 @@ from dataclasses import dataclass, asdict
 
 import yaml
 
-from src.model.builders import VLMConfig
+from .model.builders import VLMConfig
 
 
 @dataclass
@@ -28,6 +28,10 @@ class TrainConfig:
     eval_every: int = 500
     checkpoint_every: int = 1000
     checkpoint_dir: str = "checkpoints/baseline"
+    resume_from: str | None = None    # path to a .pt checkpoint to resume from
+
+    sample_every: int = 500           # how often to log qualitative generate() output
+    n_samples: int = 4                # how many val examples to sample each time
 
     mixed_precision: str = "bf16"      # "no" | "fp16" | "bf16" -- see chat: bf16
                                         # needs no GradScaler (fp32 exponent range)

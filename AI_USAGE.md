@@ -79,3 +79,19 @@ Verified by running, not by reading:
 - End-to-end smoke run: train -> resume -> evaluate -> benchmark
 - Two config bugs found while smoke-testing and fixed: YAML 1.1 parsing
   `no` as False and `1e-3` as a string
+
+## Session: library packaging + reproducibility
+
+Requested by Wajdi: make the repo structured as a professional, installable,
+reproducible library. AI (Claude Code) drafted the src-layout package
+(`pyproject.toml`, console scripts), the split into subpackages, the
+reproducibility module (determinism policy, `run_info.json` provenance),
+integration tests, CI, ruff/pre-commit config, Makefile and changelog.
+
+Verified by running: 30 tests pass, including an integration test showing two
+strict-determinism runs with the same seed produce bitwise-identical weights
+(and a different seed does not). This found a real bug from the previous
+session, which is now fixed: the LR scheduler stepped before the optimizer,
+skipping the first LR value. The RLS generator was moved to
+`src/tinyvlm/data/shapescenes.py` with only its `main()` signature changed
+(accepts argv); generation logic, seed and splits are untouched.

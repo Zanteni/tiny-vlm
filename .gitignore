@@ -25,3 +25,12 @@ desktop.ini
 .idea/
 project
 pytest*
+# Build / tooling
+build/
+dist/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Challenge brief (kept locally)
+RLS_Challenge_1_Learning_Guide.pdf

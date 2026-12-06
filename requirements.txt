@@ -1,9 +1,0 @@
-torch>=2.2
-torchvision>=0.17
-accelerate>=0.27
-wandb>=0.16
-pyyaml>=6.0
-numpy
-pillow
-tqdm
-pytest>=7.0

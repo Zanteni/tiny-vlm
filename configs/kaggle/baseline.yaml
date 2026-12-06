@@ -1,8 +1,8 @@
 # Kaggle: GPU T4 x2 or P100 -- neither has native bf16, so fp16 (+ the
 # GradScaler Accelerate adds automatically). Data/checkpoints live in
 # /kaggle/working (persisted as notebook output).
-#   single GPU : python -m src.train configs/kaggle/baseline.yaml
-#   T4 x2      : accelerate launch --multi_gpu --num_processes 2 -m src.train configs/kaggle/baseline.yaml
+#   single GPU : tinyvlm-train configs/kaggle/baseline.yaml
+#   T4 x2      : accelerate launch --multi_gpu --num_processes 2 -m tinyvlm.cli.train configs/kaggle/baseline.yaml
 #   (with 2 GPUs the effective batch doubles: 2 x batch_size)
 extends: ../baseline.yaml
 train:

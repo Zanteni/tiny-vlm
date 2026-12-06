@@ -1,7 +1,7 @@
 # TinyVLM — Architecture & Design Rationale
 
 This document justifies the structure of the code with UML (Mermaid, renders
-on GitHub/VS Code). Every class below exists in `src/`; nothing here is
+on GitHub/VS Code). Every class below exists in `src/tinyvlm/`; nothing here is
 aspirational.
 
 ## Design rule: polymorphism over conditionals
@@ -198,7 +198,7 @@ classDiagram
 `Generator.generate` is the **template method**: it owns the shared loop
 (argmax, `<eos>` freezing, early exit, train/eval mode restore). Subclasses
 only say how to *start* and how to *advance*. The naive path is kept on purpose:
-it is the correctness oracle (`tests/test_generation.py` asserts cached ==
+it is the correctness oracle (`tests/unit/test_generation.py` asserts cached ==
 naive token-for-token) and the benchmark baseline.
 
 ```mermaid
@@ -407,7 +407,35 @@ The timer and memory meter are chosen by **device type** from a registry
 
 ---
 
-## 5. Extending (examples)
+## 5. Package layout and reproducibility
+
+```mermaid
+flowchart LR
+    cli["cli/
+(argparse only)"] --> training["training/factory
+(composition root)"]
+    cli --> evaluation
+    cli --> benchmark
+    training --> model
+    training --> data
+    training --> inference
+    training --> repro["reproducibility
+(seed · DeterminismPolicy · run_info)"]
+    evaluation --> inference
+    benchmark --> inference
+    inference --> model
+    model --> registry
+    data --> registry
+```
+
+Dependencies point one way: `cli` → library → `model`/`data` → `registry`.
+The CLI modules only parse arguments; every capability is importable and
+tested without a shell. `DeterminismPolicy` (`fast` | `strict`) is one more
+strategy, and `Checkpointer.write_run_info` records provenance (commit,
+versions, data fingerprints, command) on rank 0 only, through the same Null
+Object as checkpoints.
+
+## 6. Extending (examples)
 
 | You want… | You add… | You change… |
 |---|---|---|

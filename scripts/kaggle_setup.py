@@ -1,6 +1,6 @@
 """
-Kaggle notebook setup: W&B login from Kaggle Secrets + dataset generation.
-Run once per session, in a notebook cell:
+Kaggle notebook setup: install the package, W&B login from Kaggle Secrets,
+dataset generation. Run once per session, in a notebook cell:
 
     !python scripts/kaggle_setup.py
 
@@ -15,6 +15,10 @@ from pathlib import Path
 DATA = Path("/kaggle/working/data")
 
 
+def install():
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", ".[wandb]"], check=True)
+
+
 def wandb_login():
     from kaggle_secrets import UserSecretsClient   # only exists on Kaggle
     key = UserSecretsClient().get_secret("WANDB_API_KEY")
@@ -26,10 +30,11 @@ def generate_data():
     if (DATA / "meta.json").exists():
         print(f"data already at {DATA}")
         return
-    subprocess.run([sys.executable, "generate_data.py", "--out-dir", str(DATA)], check=True)
+    subprocess.run(["tinyvlm-data", "--out-dir", str(DATA)], check=True)
 
 
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parents[1])
+    install()
     wandb_login()
     generate_data()

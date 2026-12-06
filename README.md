@@ -84,6 +84,7 @@ docs/               architecture.md (UML)
 !git clone https://github.com/Zanteni/tiny-vlm.git
 %cd tiny-vlm
 !python scripts/kaggle_setup.py                              # install + wandb login + dataset
+!bash scripts/kaggle_smoke.sh                                # ~2 min GPU pre-flight
 !EXPERIMENTS="baseline blind" SEEDS="0" bash scripts/run_kaggle.sh
 ```
 

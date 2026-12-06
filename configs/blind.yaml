@@ -1,0 +1,10 @@
+# No-image baseline: identical model, the visual tokens are learned
+# constants that never see the pixels. Measures what the decoder can do
+# from the language prior alone.
+extends: baseline.yaml
+model:
+  visual_tokenizer: blind
+train:
+  run_name: blind
+  checkpoint_dir: checkpoints/blind
+  wandb_tags: [blind]

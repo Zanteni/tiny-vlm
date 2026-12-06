@@ -1,0 +1,8 @@
+# Ablation: does bidirectional attention among visual tokens matter?
+extends: baseline.yaml
+model:
+  attention_mask: causal
+train:
+  run_name: kaggle-causal-mask
+  checkpoint_dir: /kaggle/working/checkpoints/causal_mask
+  wandb_tags: [kaggle, ablation, causal_mask]

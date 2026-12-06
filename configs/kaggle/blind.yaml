@@ -1,0 +1,7 @@
+extends: baseline.yaml
+model:
+  visual_tokenizer: blind
+train:
+  run_name: kaggle-blind
+  checkpoint_dir: /kaggle/working/checkpoints/blind
+  wandb_tags: [kaggle, blind]

@@ -30,7 +30,7 @@ def generate_data():
     if (DATA / "meta.json").exists():
         print(f"data already at {DATA}")
         return
-    subprocess.run(["tinyvlm-data", "--out-dir", str(DATA)], check=True)
+    subprocess.run([sys.executable, "-m", "tinyvlm.cli.data", "--out-dir", str(DATA)], check=True)
 
 
 if __name__ == "__main__":

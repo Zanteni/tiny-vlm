@@ -31,15 +31,17 @@ open-decisions history); AI assistance was used to:
       shape of each intermediate tensor from memory, not from comments
 - [ ] Re-derive the mask block matrix and the loss-position indexing
       from scratch, without looking at attention.py/vlm.py
-- [ ] Confirm `data.py`'s assumed file layout against the REAL
-      `generate_data.py` output (currently unverified — see data.py's
-      docstring) and fix if it differs
+- [x] Confirm `data.py`'s assumed file layout against the REAL
+      `generate_data.py` output — verified by generating `--debug` data
+      and training/evaluating on it end to end
 - [ ] Decide whether the evaluate.py parser's boundary-drift limitation
       (documented in its own module, and in chat) needs the more robust
       DP-based fix before L1 evaluation, or is acceptable as-is
-- [ ] Run an actual training job and confirm loss decreases sensibly
-      (everything verified so far is shape/plumbing correctness on
-      synthetic/dummy data — no real training signal has been observed yet)
+- [ ] Run an actual training job (full data, Kaggle) and confirm loss
+      decreases sensibly. So far only a 60+30-step CPU smoke run on the
+      200-sample debug split (loss 1.53 -> 0.20, val 0.23) has been observed
+- [ ] Walk the refactored abstractions (docs/architecture.md) and be able
+      to justify each one, and each remaining `if`, without notes
 
 ## Verification performed (not just "looks right")
 
@@ -52,3 +54,28 @@ open-decisions history); AI assistance was used to:
   and a 3-step training run against a dummy dataset, confirming train.py's
   plumbing (checkpointing, validation, config snapshotting) actually
   executes, not just imports cleanly
+
+## Session: polymorphic refactor + missing pieces
+
+Requested by Wajdi: continue the project with polymorphism rather than
+if/else, a UML design to justify the structure, optimized training and
+inference, training on Kaggle with results logged to W&B. AI (Claude Code)
+drafted:
+
+- `docs/architecture.md` (UML class/sequence diagrams + rationale), written
+  before the code
+- The refactor into registries + strategies (VisualTokenizer,
+  PositionalEncoding, AttentionMask, KVCache, Generator, BatchSource,
+  PaddingPolicy, LRSchedule, Callback, Logger, Metric, Timer)
+- New features: blind baseline, KV-cached generation, eval CLI, CPU/GPU
+  benchmark, config inheritance, Kaggle scripts
+
+Verified by running, not by reading:
+- 26 tests, including: cached == naive token-for-token for every model
+  variant; cached per-step logits == teacher-forced forward (1e-4);
+  precomputed AxialRoPE == the original reference implementation;
+  attention == SDPA (1e-5); sampler shards disjoint across ranks
+- Param count unchanged by the fused-QKV change (2,392,891)
+- End-to-end smoke run: train -> resume -> evaluate -> benchmark
+- Two config bugs found while smoke-testing and fixed: YAML 1.1 parsing
+  `no` as False and `1e-3` as a string

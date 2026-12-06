@@ -4,4 +4,6 @@ accelerate>=0.27
 wandb>=0.16
 pyyaml>=6.0
 numpy
+pillow
+tqdm
 pytest>=7.0

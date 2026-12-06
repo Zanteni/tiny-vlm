@@ -1,0 +1,8 @@
+# Ablation: no positional information. Relations (leftof/above) should collapse.
+extends: baseline.yaml
+model:
+  positional_encoding: none
+train:
+  run_name: kaggle-no-rope
+  checkpoint_dir: /kaggle/working/checkpoints/no_rope
+  wandb_tags: [kaggle, ablation, no_rope]
